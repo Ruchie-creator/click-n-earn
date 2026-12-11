@@ -2005,6 +2005,15 @@ function TaskDetailPage({
   const steps = structuredSteps.length ? structuredSteps : instructions.map((body, index) => ({ id: String(index), title: `Step ${index + 1}`, body }));
   const dos = (content.dos || []).filter((item) => item.title || item.body);
   const donts = (content.donts || []).filter((item) => item.title || item.body);
+  const structuredGuidelines = (content.guidelines || [])
+    .filter((item) => item.title || item.body)
+    .map((item) => ({ ...item, type: item.type === "dont" ? ("dont" as const) : ("do" as const) }));
+  const guidelines = structuredGuidelines.length
+    ? structuredGuidelines
+    : [
+        ...dos.map((item) => ({ ...item, type: "do" as const })),
+        ...donts.map((item) => ({ ...item, type: "dont" as const })),
+      ];
   const faqs = (content.faqs || []).filter((item) => item.question || item.answer);
   const overview = content.overview_html || task.description;
   const terms = content.terms_html || `${task.description}\n\nA valid purchase through the designated partner route and readable proof are required. Rewards are reviewed before approval and payment. Campaign conditions do not waive applicable consumer protections.`;
@@ -2016,7 +2025,7 @@ function TaskDetailPage({
     ["overview", "Overview"],
     ["steps", "Steps"],
     ["proof", "Proof submission"],
-    ["guidance", "Do’s & don’ts"],
+    ["guidance", "Guidelines"],
     ["terms", "Terms"],
   ] as const;
   return (
@@ -2026,14 +2035,14 @@ function TaskDetailPage({
         <div><div className="flex flex-wrap items-center gap-2"><h1 className="text-3xl font-semibold tracking-[-0.05em] text-ink sm:text-4xl">{task.title || "Task details"}</h1><StatusBadge tone={available || purchased ? "success" : "neutral"} dot>{purchased ? "Reserved" : available ? "Available now" : "Unavailable"}</StatusBadge></div><p className="mt-2 max-w-3xl text-sm leading-6 text-muted">{task.description || "Review the task details, reserve the task, then submit proof for verification."}</p></div>
         <div className="flex flex-wrap gap-2"><a aria-disabled={!task.checkoutUrl} href={task.checkoutUrl || undefined} target="_blank" rel="noreferrer" className={`btn-primary ${!task.checkoutUrl ? "pointer-events-none opacity-50" : ""}`}><ExternalLink size={16} /> Visit product page</a><button disabled={(!available && !purchased) || processing || !eligible} onClick={purchased ? () => onNavigate("my-tasks") : reserve} className="btn-secondary disabled:opacity-50">{purchased ? "View my task" : processing ? "Reserving…" : "Reserve task"}<ArrowRight size={15} /></button></div>
       </div>
-      <section className="card overflow-hidden"><div className="grid gap-0 lg:grid-cols-[250px_minmax(0,1fr)_190px]"><div className="aspect-[16/9] overflow-hidden bg-canvas lg:aspect-auto"><img src={task.image} alt="" className="task-image h-full w-full object-cover" /></div><div className="grid gap-4 p-5 sm:grid-cols-2 xl:grid-cols-4"><div><p className="text-[11px] text-muted">Purchase cost</p><strong className="number mt-1 block text-lg text-ink">{formatCurrency(task.productPrice)}</strong></div><div><p className="text-[11px] text-muted">Reimbursement</p><strong className="number mt-1 block text-lg text-success">{formatCurrency(task.productPrice)}</strong></div><div><p className="text-[11px] text-muted">Bonus</p><strong className="number mt-1 block text-lg text-success">+{formatCurrency(task.incentive)}</strong></div><div className="rounded-lg bg-[#ECFDF3] px-3 py-2"><p className="text-[11px] text-success">Total payout</p><strong className="number mt-1 block text-lg text-success">{formatCurrency(payout)}</strong></div></div><div className="border-t border-line p-5 lg:border-l lg:border-t-0"><p className="text-[11px] text-muted">Verification time</p><strong className="mt-1 block text-sm text-navy">{content.verification_time || "24–48 hours"}</strong>{purchased && <button onClick={() => onNavigate("my-tasks")} className="btn-secondary mt-4 min-h-10 w-full justify-center text-xs"><Upload size={14} /> Submit proof</button>}</div></div></section>
+      <section className="card overflow-hidden"><div className="grid gap-0 lg:grid-cols-[250px_minmax(0,1fr)_190px]"><div className="aspect-[16/9] overflow-hidden bg-canvas lg:aspect-auto">{task.image ? <img src={task.image} alt="" className="task-image h-full w-full object-cover outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10" /> : <div className="grid h-full min-h-28 place-items-center text-subtle" aria-label="No featured image"><ImageIcon size={30} strokeWidth={1.5} /></div>}</div><div className="grid gap-4 p-5 sm:grid-cols-2 xl:grid-cols-4"><div><p className="text-[11px] text-muted">Purchase cost</p><strong className="number mt-1 block text-lg text-ink">{formatCurrency(task.productPrice)}</strong></div><div><p className="text-[11px] text-muted">Reimbursement</p><strong className="number mt-1 block text-lg text-success">{formatCurrency(task.productPrice)}</strong></div><div><p className="text-[11px] text-muted">Bonus</p><strong className="number mt-1 block text-lg text-success">+{formatCurrency(task.incentive)}</strong></div><div className="rounded-lg bg-[#ECFDF3] px-3 py-2"><p className="text-[11px] text-success">Total payout</p><strong className="number mt-1 block text-lg text-success">{formatCurrency(payout)}</strong></div></div><div className="border-t border-line p-5 lg:border-l lg:border-t-0"><p className="text-[11px] text-muted">Verification time</p><strong className="mt-1 block text-sm text-navy">{content.verification_time || "24–48 hours"}</strong>{purchased && <button onClick={() => onNavigate("my-tasks")} className="btn-secondary mt-4 min-h-10 w-full justify-center text-xs"><Upload size={14} /> Submit proof</button>}</div></div></section>
       <div role="tablist" aria-label="Task details" className="card flex overflow-x-auto p-1.5">{tabs.map(([id, label]) => <button key={id} id={`task-tab-${id}`} role="tab" aria-selected={activeTab === id} aria-controls={`task-panel-${id}`} onClick={() => setActiveTab(id)} className={`min-h-10 shrink-0 rounded-lg px-4 text-sm font-semibold transition ${activeTab === id ? "bg-soft-blue text-navy" : "text-muted hover:bg-canvas"}`}>{label}</button>)}</div>
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
         <section id={`task-panel-${activeTab}`} role="tabpanel" aria-live="polite" className="card p-5 sm:p-7">
           {activeTab === "overview" && <><p className="eyebrow">About this offer</p><h2 className="mt-1 text-xl font-semibold text-ink">What you’ll receive</h2><RichTextContent value={overview} className="mt-4" /><div className="mt-6 grid gap-3 sm:grid-cols-3"><div className="rounded-xl bg-canvas p-4"><p className="text-xs text-muted">Purchase cost</p><strong className="number text-lg text-ink">{formatCurrency(task.productPrice)}</strong></div><div className="rounded-xl bg-canvas p-4"><p className="text-xs text-muted">Reimbursement + bonus</p><strong className="number text-lg text-success">{formatCurrency(task.productPrice)} + {formatCurrency(task.incentive)}</strong></div><div className="rounded-xl bg-[#ECFDF3] p-4"><p className="text-xs text-success">Total payout</p><strong className="number text-lg text-success">{formatCurrency(payout)}</strong></div></div></>}
           {activeTab === "steps" && <><p className="eyebrow">Follow these steps</p><h2 className="mt-1 text-xl font-semibold text-ink">How to complete this task</h2>{steps.length ? <ol className="mt-6 space-y-3">{steps.map((step, index) => <li key={step.id || `${index}-${step.title}`} className="flex gap-4 rounded-xl border border-line p-4"><span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-soft-blue text-xs font-bold text-navy">{index + 1}</span><div><h3 className="font-semibold text-ink">{step.title || `Step ${index + 1}`}</h3><RichTextContent value={step.body} className="mt-1" /></div></li>)}</ol> : <p className="mt-4 rounded-xl bg-canvas p-4 text-sm leading-6 text-muted">No additional step-by-step instructions were provided for this task.</p>}</>}
           {activeTab === "proof" && <><p className="eyebrow">Proof submission</p><h2 className="mt-1 text-xl font-semibold text-ink">What to upload</h2><RichTextContent value={content.upload_guidance || "Reserve the task before purchasing. Upload clear, original proof from My tasks after the purchase; verification and payout remain subject to review."} className="mt-3" /><div className="mt-5 space-y-2">{task.requirements.map((requirement) => <div key={requirement} className="flex gap-3 rounded-lg bg-canvas p-3 text-sm text-muted"><CheckCircle2 size={17} className="shrink-0 text-success" />{requirement}</div>)}</div></>}
-          {activeTab === "guidance" && <><p className="eyebrow">Complete responsibly</p><h2 className="mt-1 text-xl font-semibold text-ink">Do’s & don’ts</h2><div className="mt-5 grid gap-4 md:grid-cols-2"><div className="rounded-xl border border-[#B7E7C6] bg-[#F2FCF5] p-4"><h3 className="font-semibold text-success">Do</h3><ul className="mt-3 space-y-2 text-sm leading-6 text-muted">{(dos.length ? dos : [{ title: "Use the configured partner link.", body: "" }, { title: "Make a genuine purchase and keep the original receipt.", body: "" }, { title: "Submit readable proof within the stated campaign period.", body: "" }]).map((item, index) => <li key={item.id || `${index}-${item.title}`}>{item.title ? <strong>{item.title}</strong> : null}{item.body ? <RichTextContent value={item.body} className="mt-1" /> : null}</li>)}</ul></div><div className="rounded-xl border border-red-100 bg-red-50 p-4"><h3 className="font-semibold text-error">Don’t</h3><ul className="mt-3 space-y-2 text-sm leading-6 text-muted">{(donts.length ? donts : [{ title: "Submit altered, duplicate, or refunded purchase evidence.", body: "" }, { title: "Create multiple accounts or duplicate claims.", body: "" }, { title: "Assume approval or payment before verification.", body: "" }]).map((item, index) => <li key={item.id || `${index}-${item.title}`}>{item.title ? <strong>{item.title}</strong> : null}{item.body ? <RichTextContent value={item.body} className="mt-1" /> : null}</li>)}</ul></div></div></>}
+          {activeTab === "guidance" && <><p className="eyebrow">Complete responsibly</p><h2 className="mt-1 text-xl font-semibold text-ink">Guidelines</h2><div className="mt-5 space-y-3">{(guidelines.length ? guidelines : [{ title: "Use the configured partner link.", body: "", type: "do" as const }, { title: "Make a genuine purchase and keep the original receipt.", body: "", type: "do" as const }, { title: "Submit readable proof within the stated campaign period.", body: "", type: "do" as const }, { title: "Submit altered, duplicate, or refunded purchase evidence.", body: "", type: "dont" as const }, { title: "Create multiple accounts or duplicate claims.", body: "", type: "dont" as const }, { title: "Assume approval or payment before verification.", body: "", type: "dont" as const }]).map((item, index) => <div key={item.id || `${index}-${item.title}`} className={`rounded-xl border p-4 ${item.type === "dont" ? "border-red-100 bg-red-50" : "border-[#B7E7C6] bg-[#F2FCF5]"}`}><div className="flex items-start gap-3"><span className={`mt-0.5 rounded-full px-2 py-1 text-[10px] font-bold uppercase tracking-[0.12em] ${item.type === "dont" ? "bg-red-100 text-error" : "bg-[#D9F7E2] text-success"}`}>{item.type === "dont" ? "Don’t" : "Do"}</span><div className="min-w-0 text-sm leading-6 text-muted">{item.title ? <strong className="text-ink">{item.title}</strong> : null}{item.body ? <RichTextContent value={item.body} className="mt-1" /> : null}</div></div></div>)}</div></>}
           {activeTab === "terms" && <><p className="eyebrow">Campaign conditions</p><h2 className="mt-1 text-xl font-semibold text-ink">Terms and verification</h2><p className="mt-2 text-xs text-muted">Verification time: {content.verification_time || "After administrator review"}</p><RichTextContent value={terms} className="mt-4" />{faqs.length ? <div className="mt-7 space-y-3"><h3 className="font-semibold text-ink">Frequently asked questions</h3>{faqs.map((faq, index) => <details key={faq.id || `${index}-${faq.question}`} className="rounded-lg border border-line p-3"><summary className="cursor-pointer text-sm font-semibold text-ink">{faq.question}</summary><RichTextContent value={faq.answer} className="mt-2" /></details>)}</div> : null}</>}
         </section>
         <div className="space-y-5">
@@ -5059,7 +5068,7 @@ function AdminTasksPage({
   onRefresh: () => Promise<void>;
   onSelectTask: (task: Task) => void;
 }) {
-  const { runOperation, processing, notify } = useFeedback();
+  const { runOperation, processing, notify, updateProgress } = useFeedback();
   const [showModal, setShowModal] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [pendingDelete, setPendingDelete] = useState<Task | null>(null);
@@ -5096,7 +5105,15 @@ function AdminTasksPage({
         successMessage: "Task created and saved.",
       },
       async () => {
-        await api.adminCreateTask(payload);
+        const { featured_image, ...taskPayload } = payload;
+        const response = await api.adminCreateTask(taskPayload);
+        if (featured_image instanceof File) {
+          try {
+            await api.adminUploadTaskImage(response.data.id, featured_image, updateProgress);
+          } finally {
+            updateProgress(null);
+          }
+        }
         setShowModal(false);
         try {
           await onRefresh();
@@ -5140,7 +5157,15 @@ function AdminTasksPage({
         successMessage: "Task updated.",
       },
       async () => {
-        await api.adminUpdateTask(task.id, payload);
+        const { featured_image, ...taskPayload } = payload;
+        await api.adminUpdateTask(task.id, taskPayload);
+        if (featured_image instanceof File) {
+          try {
+            await api.adminUploadTaskImage(task.id, featured_image, updateProgress);
+          } finally {
+            updateProgress(null);
+          }
+        }
         setEditingTask(null);
         await onRefresh();
       },
@@ -5618,7 +5643,8 @@ function AdminTaskDetailPage({
   );
 }
 
-type EditorItem = { id: string; title?: string; body?: string; question?: string; answer?: string };
+type EditorItem = { id: string; title?: string; body?: string; question?: string; answer?: string; guidelineType?: "do" | "dont" };
+type CleanGuideline = { id: string; type: "do" | "dont"; title: string; body: string };
 
 const richTextTags = new Set(["p", "br", "strong", "em", "u", "ol", "ul", "li", "h1", "h2", "h3", "blockquote"]);
 
@@ -5739,9 +5765,88 @@ function cleanEditorItems(items: EditorItem[]): EditorItem[] {
     }));
 }
 
+function cleanGuidelines(items: EditorItem[]): CleanGuideline[] {
+  return items
+    .filter((item) => item.title?.trim() || item.body?.trim())
+    .map((item) => ({
+      id: item.id,
+      type: item.guidelineType === "dont" ? "dont" : "do",
+      title: item.title?.trim() || "",
+      body: sanitizeRichText(item.body || ""),
+    }));
+}
+
+function legacyGuidelines(items: EditorItem[], type: "do" | "dont"): EditorItem[] {
+  return cleanGuidelines(items)
+    .filter((item) => item.type === type)
+    .map(({ type: _type, ...item }) => item);
+}
+
 const newEditorItem = (): EditorItem => ({ id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, title: "", body: "" });
 
-function EditorItems({ title, items, setItems, kind }: { title: string; items: EditorItem[]; setItems: (items: EditorItem[]) => void; kind: "step" | "item" | "faq" }) {
+function useObjectUrl(file: File | null): string {
+  const [url, setUrl] = useState("");
+  useEffect(() => {
+    if (!file) {
+      setUrl("");
+      return;
+    }
+    const nextUrl = URL.createObjectURL(file);
+    setUrl(nextUrl);
+    return () => URL.revokeObjectURL(nextUrl);
+  }, [file]);
+  return url;
+}
+
+function TaskFeaturedImageField({ imagePath, imageFile, imagePreview, onFileChange, onRemove, disabled = false }: { imagePath: string; imageFile: File | null; imagePreview: string; onFileChange: (file: File | null) => void; onRemove: () => void; disabled?: boolean }) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [dragActive, setDragActive] = useState(false);
+  const [error, setError] = useState("");
+  const preview = imagePreview || imagePath;
+  const selectFile = (file?: File) => {
+    if (!file) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setError("Choose a JPG, PNG, or WebP image.");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setError("Images must be 5 MB or smaller.");
+      return;
+    }
+    setError("");
+    onFileChange(file);
+  };
+  const clearImage = () => {
+    if (inputRef.current) inputRef.current.value = "";
+    setError("");
+    onRemove();
+  };
+  return (
+    <div className={`sm:col-span-2 overflow-hidden rounded-2xl border border-[#C8D8EB] bg-[radial-gradient(circle_at_top_right,_rgba(89,143,220,0.16),_transparent_48%),linear-gradient(135deg,#F8FBFF,#EEF4FC)] p-4 shadow-[0_8px_28px_rgba(31,53,88,0.06)] transition-[border-color,box-shadow,background-color] duration-200 ${dragActive ? "border-accent bg-soft-blue shadow-[0_12px_34px_rgba(31,53,88,0.12)]" : ""}`} onDragOver={(event) => { event.preventDefault(); if (!disabled) setDragActive(true); }} onDragLeave={() => setDragActive(false)} onDrop={(event) => { event.preventDefault(); setDragActive(false); if (!disabled) selectFile(event.dataTransfer.files[0]); }}>
+      <input ref={inputRef} className="sr-only" type="file" accept="image/jpeg,image/png,image/webp" disabled={disabled} onChange={(event) => { selectFile(event.target.files?.[0]); event.currentTarget.value = ""; }} />
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+        <div className="relative h-32 w-full shrink-0 overflow-hidden rounded-xl bg-[#E5EDF8] shadow-[inset_0_0_0_1px_rgba(31,53,88,0.08)] sm:w-48">
+          {preview ? <img src={preview} alt="Featured task preview" className="h-full w-full object-cover outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10" /> : <div className="grid h-full place-items-center text-navy/50"><ImageIcon size={34} strokeWidth={1.35} /></div>}
+          {imageFile && <span className="absolute left-2 top-2 rounded-full bg-navy/85 px-2 py-1 text-[10px] font-semibold text-white">New image</span>}
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-start gap-3">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white text-accent shadow-[0_4px_12px_rgba(31,53,88,0.08)]"><Upload size={18} /></span>
+            <div><p className="text-sm font-semibold text-ink">Featured image</p><p className="mt-1 text-xs leading-5 text-muted">Drop an image here or choose one from your device. It will be stored securely and shown on the featured task card.</p></div>
+          </div>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button type="button" disabled={disabled} className="btn-primary min-h-10 px-3 text-xs transition-[transform,box-shadow,background-color] duration-150 active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-60" onClick={() => inputRef.current?.click()}>{preview ? "Replace image" : "Upload image"}<ArrowUpRight size={14} /></button>
+            {preview && <button type="button" disabled={disabled} className="btn-secondary min-h-10 px-3 text-xs transition-[transform,box-shadow,background-color] duration-150 active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-60" onClick={clearImage}><X size={14} /> Remove image</button>}
+          </div>
+          <p className="mt-2 text-[10px] text-subtle">JPG, PNG, or WebP · up to 5 MB · max 3000 × 3000 px</p>
+          {error && <p className="mt-2 flex items-center gap-1.5 text-xs font-medium text-error" role="alert"><CircleAlert size={14} />{error}</p>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function EditorItems({ title, items, setItems, kind }: { title: string; items: EditorItem[]; setItems: (items: EditorItem[]) => void; kind: "step" | "guideline" | "faq" }) {
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set(items.slice(0, 1).map((item) => item.id)));
   const update = (id: string, key: keyof EditorItem, value: string) => setItems(items.map((item) => item.id === id ? { ...item, [key]: value } : item));
   const move = (index: number, delta: number) => { const next = [...items]; const target = index + delta; if (target < 0 || target >= next.length) return; [next[index], next[target]] = [next[target], next[index]]; setItems(next); };
@@ -5753,7 +5858,7 @@ function EditorItems({ title, items, setItems, kind }: { title: string; items: E
     setExpanded((current) => new Set([...current, copy.id]));
   };
   const add = () => {
-    const item = kind === "faq" ? { ...newEditorItem(), title: undefined, body: undefined, question: "", answer: "" } : newEditorItem();
+    const item = kind === "faq" ? { ...newEditorItem(), title: undefined, body: undefined, question: "", answer: "" } : kind === "guideline" ? { ...newEditorItem(), guidelineType: "do" as const } : newEditorItem();
     setItems([...items, item]);
     setExpanded((current) => new Set([...current, item.id]));
   };
@@ -5765,7 +5870,7 @@ function EditorItems({ title, items, setItems, kind }: { title: string; items: E
           const isOpen = expanded.has(item.id);
           const label = kind === "faq"
             ? item.question || "Untitled FAQ"
-            : item.title || (kind === "step" ? `Step ${index + 1}` : `Item ${index + 1}`);
+            : item.title || (kind === "step" ? "Untitled step" : "Untitled guideline");
           return (
             <div key={item.id} className="rounded-xl border border-line bg-canvas">
               <div className="flex items-center gap-2 px-3 py-2">
@@ -5781,8 +5886,8 @@ function EditorItems({ title, items, setItems, kind }: { title: string; items: E
                   })}
                 >
                   <ChevronDown size={15} className={`shrink-0 transition-transform ${isOpen ? "rotate-180" : ""}`} />
-                  <span className="mr-1 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-soft-blue text-[10px] font-bold text-navy">{index + 1}</span>
                   <span className="truncate">{label}</span>
+                  {kind === "guideline" && <span className={`ml-auto shrink-0 rounded-full px-2 py-1 text-[10px] font-bold uppercase tracking-[0.1em] ${item.guidelineType === "dont" ? "bg-red-100 text-error" : "bg-[#D9F7E2] text-success"}`}>{item.guidelineType === "dont" ? "Don’t" : "Do"}</span>}
                 </button>
                 <div className="flex shrink-0 items-center gap-1">
                   <button type="button" className="btn-ghost min-h-7 px-2 text-[11px]" onClick={() => move(index, -1)} disabled={index === 0} aria-label="Move item up">↑</button>
@@ -5802,10 +5907,11 @@ function EditorItems({ title, items, setItems, kind }: { title: string; items: E
                       </div>
                     </>
                   ) : (
-                    <div>
-                      <p className="mb-1 text-[11px] font-semibold text-muted">Description</p>
-                      <RichTextEditor value={item.body || ""} onChange={(value) => update(item.id, "body", value)} placeholder={kind === "step" ? "Explain what the member should do in this step." : "Add clear guidance with paragraphs or lists."} minHeight="min-h-24" />
-                    </div>
+                    <>
+                      <label className="block text-[11px] font-semibold text-muted">{kind === "step" ? "Step title" : "Guideline title"}<input className="form-field mt-1" value={item.title || ""} onChange={(event) => update(item.id, "title", event.target.value)} placeholder={kind === "step" ? "Name this step" : "Summarize the guideline"} maxLength={180} /></label>
+                      {kind === "guideline" && <div className="mt-3"><p className="mb-1 text-[11px] font-semibold text-muted">Guideline type</p><div className="inline-flex rounded-lg bg-canvas p-1" role="group" aria-label="Guideline type"><button type="button" className={`min-h-9 rounded-md px-3 text-xs font-semibold transition-[background-color,color,box-shadow] duration-150 ${item.guidelineType !== "dont" ? "bg-white text-success shadow-sm" : "text-muted hover:text-ink"}`} onClick={() => setItems(items.map((entry) => entry.id === item.id ? { ...entry, guidelineType: "do" } : entry))}>Do</button><button type="button" className={`min-h-9 rounded-md px-3 text-xs font-semibold transition-[background-color,color,box-shadow] duration-150 ${item.guidelineType === "dont" ? "bg-white text-error shadow-sm" : "text-muted hover:text-ink"}`} onClick={() => setItems(items.map((entry) => entry.id === item.id ? { ...entry, guidelineType: "dont" } : entry))}>Don’t</button></div></div>}
+                      <div className="mt-3"><p className="mb-1 text-[11px] font-semibold text-muted">Description</p><RichTextEditor value={item.body || ""} onChange={(value) => update(item.id, "body", value)} placeholder={kind === "step" ? "Explain what the member should do in this step." : "Add clear guidance with paragraphs or lists."} minHeight="min-h-24" /></div>
+                    </>
                   )}
                 </div>
               )}
@@ -5813,7 +5919,7 @@ function EditorItems({ title, items, setItems, kind }: { title: string; items: E
           );
         })}
       </div>
-      <button type="button" className="btn-secondary mt-3 min-h-9 text-xs" onClick={add}><Plus size={14} /> Add {kind === "step" ? "step" : kind === "faq" ? "FAQ" : "item"}</button>
+      <button type="button" className="btn-secondary mt-3 min-h-9 text-xs transition-[transform,box-shadow,background-color] duration-150 active:scale-[0.96]" onClick={add}><Plus size={14} /> Add {kind === "step" ? "step" : kind === "faq" ? "FAQ" : "guideline"}</button>
     </fieldset>
   );
 }
@@ -5822,10 +5928,10 @@ function ProofRequirementEditor({ items, setItems }: { items: string[]; setItems
   return <fieldset className="sm:col-span-2 rounded-xl border border-line bg-white p-4 shadow-[0_4px_18px_rgba(31,53,88,0.04)]"><legend className="px-1 text-sm font-semibold text-ink">Proof submission requirements</legend><p className="mt-1 text-xs text-muted">Define the evidence members must provide. File validation remains enforced by the existing proof workflow.</p><div className="mt-3 space-y-2">{items.map((item, index) => <div key={`${index}-${item}`} className="flex items-center gap-2 rounded-lg bg-canvas p-2"><CheckCircle2 size={16} className="shrink-0 text-accent" /><input className="form-field min-h-9 flex-1 text-xs" value={item} onChange={(event) => setItems(items.map((entry, current) => current === index ? event.target.value : entry))} placeholder="Required evidence" /><button type="button" className="btn-ghost min-h-8 px-2 text-xs text-error" onClick={() => setItems(items.filter((_, current) => current !== index))} aria-label="Remove proof requirement"><Trash2 size={13} /></button></div>)}</div><button type="button" className="btn-secondary mt-3 min-h-9 text-xs" onClick={() => setItems([...items, ""])}><Plus size={14} /> Add requirement</button></fieldset>;
 }
 
-function TaskEditorPreview({ title, image, overview, terms, price, incentive, verificationTime, steps, requirements }: { title: string; image: string; overview: string; terms: string; price: string; incentive: string; verificationTime: string; steps: EditorItem[]; requirements: string[] }) {
+function TaskEditorPreview({ title, image, overview, terms, price, incentive, verificationTime, steps, requirements, guidelines }: { title: string; image: string; overview: string; terms: string; price: string; incentive: string; verificationTime: string; steps: EditorItem[]; requirements: string[]; guidelines: EditorItem[] }) {
   const purchase = Number(price) || 0;
   const bonus = Number(incentive) || 0;
-  return <div className="space-y-5"><div className="flex flex-wrap items-start justify-between gap-4"><div><p className="eyebrow">Preview</p><h2 className="mt-1 text-2xl font-semibold tracking-[-0.04em] text-ink">{title || "Untitled task"}</h2><RichTextContent value={overview || "Add an overview to explain the offer."} className="mt-2 max-w-2xl" /></div>{image ? <img src={image} alt="" className="h-24 w-32 rounded-xl object-cover" /> : null}</div><div className="grid gap-3 sm:grid-cols-4"><div className="rounded-xl bg-canvas p-3"><p className="text-[10px] text-muted">Purchase cost</p><strong className="number mt-1 block text-lg text-ink">{formatCurrency(purchase)}</strong></div><div className="rounded-xl bg-canvas p-3"><p className="text-[10px] text-muted">Reimbursement</p><strong className="number mt-1 block text-lg text-success">{formatCurrency(purchase)}</strong></div><div className="rounded-xl bg-canvas p-3"><p className="text-[10px] text-muted">Bonus</p><strong className="number mt-1 block text-lg text-success">+{formatCurrency(bonus)}</strong></div><div className="rounded-xl bg-[#ECFDF3] p-3"><p className="text-[10px] text-success">Total payout</p><strong className="number mt-1 block text-lg text-success">{formatCurrency(purchase + bonus)}</strong></div></div><div className="grid gap-5 lg:grid-cols-2"><section className="rounded-xl border border-line p-4"><h3 className="font-semibold text-ink">Steps</h3><ol className="mt-3 space-y-2">{steps.filter((item) => item.title || item.body).map((item, index) => <li key={item.id} className="flex gap-3 text-sm leading-6 text-muted"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-soft-blue text-xs font-bold text-navy">{index + 1}</span><span><strong className="text-ink">{item.title || `Step ${index + 1}`}</strong>{item.body ? <RichTextContent value={item.body} className="mt-1" /> : null}</span></li>)}</ol></section><section className="rounded-xl border border-line p-4"><h3 className="font-semibold text-ink">Proof & verification</h3><p className="mt-2 text-sm leading-6 text-muted">{verificationTime || "After administrator review"}</p><ul className="mt-3 space-y-2">{requirements.filter(Boolean).map((item) => <li key={item} className="flex gap-2 text-sm text-muted"><CheckCircle2 size={16} className="shrink-0 text-success" />{item}</li>)}</ul></section></div>{terms ? <section className="rounded-xl border border-line p-4"><h3 className="font-semibold text-ink">Terms</h3><RichTextContent value={terms} className="mt-2" /></section> : null}</div>;
+  return <div className="space-y-5"><div className="flex flex-wrap items-start justify-between gap-4"><div><p className="eyebrow">Preview</p><h2 className="mt-1 text-2xl font-semibold tracking-[-0.04em] text-ink">{title || "Untitled task"}</h2><RichTextContent value={overview || "Add an overview to explain the offer."} className="mt-2 max-w-2xl" /></div>{image ? <img src={image} alt="" className="h-24 w-32 rounded-xl object-cover outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10" /> : null}</div><div className="grid gap-3 sm:grid-cols-4"><div className="rounded-xl bg-canvas p-3"><p className="text-[10px] text-muted">Purchase cost</p><strong className="number mt-1 block text-lg text-ink">{formatCurrency(purchase)}</strong></div><div className="rounded-xl bg-canvas p-3"><p className="text-[10px] text-muted">Reimbursement</p><strong className="number mt-1 block text-lg text-success">{formatCurrency(purchase)}</strong></div><div className="rounded-xl bg-canvas p-3"><p className="text-[10px] text-muted">Bonus</p><strong className="number mt-1 block text-lg text-success">+{formatCurrency(bonus)}</strong></div><div className="rounded-xl bg-[#ECFDF3] p-3"><p className="text-[10px] text-success">Total payout</p><strong className="number mt-1 block text-lg text-success">{formatCurrency(purchase + bonus)}</strong></div></div><div className="grid gap-5 lg:grid-cols-2"><section className="rounded-xl border border-line p-4"><h3 className="font-semibold text-ink">Steps</h3><ol className="mt-3 space-y-2">{steps.filter((item) => item.title || item.body).map((item, index) => <li key={item.id} className="flex gap-3 text-sm leading-6 text-muted"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-soft-blue text-xs font-bold text-navy">{index + 1}</span><span><strong className="text-ink">{item.title || `Step ${index + 1}`}</strong>{item.body ? <RichTextContent value={item.body} className="mt-1" /> : null}</span></li>)}</ol></section><section className="rounded-xl border border-line p-4"><h3 className="font-semibold text-ink">Proof & verification</h3><p className="mt-2 text-sm leading-6 text-muted">{verificationTime || "After administrator review"}</p><ul className="mt-3 space-y-2">{requirements.filter(Boolean).map((item) => <li key={item} className="flex gap-2 text-sm text-muted"><CheckCircle2 size={16} className="shrink-0 text-success" />{item}</li>)}</ul></section></div>{guidelines.some((item) => item.title || item.body) && <section className="rounded-xl border border-line p-4"><h3 className="font-semibold text-ink">Guidelines</h3><div className="mt-3 space-y-2">{guidelines.filter((item) => item.title || item.body).map((item) => <div key={item.id} className="flex gap-2 text-sm text-muted"><span className={`mt-0.5 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${item.guidelineType === "dont" ? "bg-red-100 text-error" : "bg-[#D9F7E2] text-success"}`}>{item.guidelineType === "dont" ? "Don’t" : "Do"}</span><div>{item.title ? <strong className="text-ink">{item.title}</strong> : null}{item.body ? <RichTextContent value={item.body} className="mt-1" /> : null}</div></div>)}</div></section>}{terms ? <section className="rounded-xl border border-line p-4"><h3 className="font-semibold text-ink">Terms</h3><RichTextContent value={terms} className="mt-2" /></section> : null}</div>;
 }
 
 function CreateTaskForm({
@@ -5844,6 +5950,8 @@ function CreateTaskForm({
   const [instructions, setInstructions] = useState("");
   const [slug, setSlug] = useState("");
   const [imagePath, setImagePath] = useState("");
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const imagePreview = useObjectUrl(imageFile);
   const [overview, setOverview] = useState("");
   const [terms, setTerms] = useState("");
   const [verificationTime, setVerificationTime] = useState("24–48 hours");
@@ -5852,8 +5960,7 @@ function CreateTaskForm({
   const [status, setStatus] = useState<"paused" | "available">("paused");
   const [previewOpen, setPreviewOpen] = useState(false);
   const [steps, setSteps] = useState<EditorItem[]>([newEditorItem()]);
-  const [dos, setDos] = useState<EditorItem[]>([]);
-  const [donts, setDonts] = useState<EditorItem[]>([]);
+  const [guidelines, setGuidelines] = useState<EditorItem[]>([]);
   const [faqs, setFaqs] = useState<EditorItem[]>([]);
   const validEconomics =
     Number(price) > 0 &&
@@ -5873,13 +5980,14 @@ function CreateTaskForm({
       slug: slug.trim() || undefined,
       description: instructions.trim(),
       image_path: imagePath.trim() || null,
+      featured_image: imageFile || undefined,
       reimbursement_amount: Number(price),
       incentive_amount: Number(incentive),
       external_checkout_url: checkoutUrl.trim() || null,
       instructions: [instructions.trim()],
       proof_requirements: requirements.filter(Boolean),
       status: nextStatus,
-      content: { overview_html: sanitizeRichText(overview) || instructions.trim(), terms_html: sanitizeRichText(terms) || null, verification_time: verificationTime.trim() || null, upload_guidance: sanitizeRichText(uploadGuidance) || null, steps: cleanEditorItems(steps), dos: cleanEditorItems(dos), donts: cleanEditorItems(donts), faqs: cleanEditorItems(faqs) },
+      content: { overview_html: sanitizeRichText(overview) || instructions.trim(), terms_html: sanitizeRichText(terms) || null, verification_time: verificationTime.trim() || null, upload_guidance: sanitizeRichText(uploadGuidance) || null, steps: cleanEditorItems(steps), guidelines: cleanGuidelines(guidelines), dos: legacyGuidelines(guidelines, "do"), donts: legacyGuidelines(guidelines, "dont"), faqs: cleanEditorItems(faqs) },
     });
   };
   return (
@@ -5895,7 +6003,7 @@ function CreateTaskForm({
           />
         </label>
         <label className="text-xs font-semibold text-ink">Slug (optional)<input className="form-field mt-2" value={slug} onChange={(event) => setSlug(event.target.value)} placeholder="auto-generated" /></label>
-        <label className="text-xs font-semibold text-ink">Featured image URL<input className="form-field mt-2" value={imagePath} onChange={(event) => setImagePath(event.target.value)} placeholder="/task-images/business-planning-template.jpg" /></label>
+        <TaskFeaturedImageField imagePath={imagePath} imageFile={imageFile} imagePreview={imagePreview} onFileChange={setImageFile} onRemove={() => { setImageFile(null); setImagePath(""); }} disabled={processing} />
         <label className="text-xs font-semibold text-ink">Task status<select className="form-field mt-2" value={status} onChange={(event) => setStatus(event.target.value as "paused" | "available")}><option value="paused">Paused / draft</option><option value="available">Active / published</option></select></label>
         <label className="text-xs font-semibold text-ink">
           Product reimbursement
@@ -5961,8 +6069,7 @@ function CreateTaskForm({
         <fieldset className="sm:col-span-2 rounded-xl border border-line p-4"><legend className="px-1 text-sm font-semibold text-ink">Proof requirements</legend><div className="mt-2 grid gap-3 sm:grid-cols-2"><label className="text-xs font-semibold text-ink">Verification time<input className="form-field mt-2" value={verificationTime} onChange={(event) => setVerificationTime(event.target.value)} /></label><div><p className="mb-1 text-xs font-semibold text-ink">Upload guidance</p><RichTextEditor value={uploadGuidance} onChange={setUploadGuidance} placeholder="Tell members what proof to upload." minHeight="min-h-20" /></div></div></fieldset>
         <ProofRequirementEditor items={requirements} setItems={setRequirements} />
         <EditorItems title="Step-by-step instructions" items={steps} setItems={setSteps} kind="step" />
-        <EditorItems title="Do’s" items={dos} setItems={setDos} kind="item" />
-        <EditorItems title="Don’ts" items={donts} setItems={setDonts} kind="item" />
+        <EditorItems title="Guidelines" items={guidelines} setItems={setGuidelines} kind="guideline" />
         <EditorItems title="FAQs (optional)" items={faqs} setItems={setFaqs} kind="faq" />
       </div>
       <div className="flex flex-col-reverse gap-2 border-t border-line pt-4 sm:flex-row sm:justify-end">
@@ -5977,7 +6084,7 @@ function CreateTaskForm({
         <button type="button" disabled={processing || !title.trim() || !instructions.trim() || !validEconomics} onClick={() => submit("paused")} className="btn-secondary disabled:cursor-wait disabled:opacity-60">{processing ? "Saving…" : "Save draft"}</button>
         <button type="button" disabled={processing || !title.trim() || !instructions.trim() || !validEconomics} onClick={() => submit("available")} className="btn-primary disabled:cursor-wait disabled:opacity-60">{processing ? "Publishing…" : "Publish"} <ArrowRight size={15} /></button>
       </div>
-      <Modal open={previewOpen} title="Preview task" description="Review the member-facing content before saving or publishing." onClose={() => setPreviewOpen(false)} size="xl" bodyClassName="p-5 sm:p-6"><TaskEditorPreview title={title} image={imagePath} overview={overview || instructions} terms={terms} price={price} incentive={incentive} verificationTime={verificationTime} steps={steps} requirements={requirements} /></Modal>
+      <Modal open={previewOpen} title="Preview task" description="Review the member-facing content before saving or publishing." onClose={() => setPreviewOpen(false)} size="xl" bodyClassName="p-5 sm:p-6"><TaskEditorPreview title={title} image={imagePreview || imagePath} overview={overview || instructions} terms={terms} price={price} incentive={incentive} verificationTime={verificationTime} steps={steps} requirements={requirements} guidelines={guidelines} /></Modal>
     </div>
   );
 }
@@ -6004,6 +6111,8 @@ function EditTaskForm({
   const [status, setStatus] = useState<"paused" | "available" | "archived">(task.status.toLowerCase() === "available" ? "available" : task.status.toLowerCase() === "archived" ? "archived" : "paused");
   const [slug, setSlug] = useState(task.slug || "");
   const [imagePath, setImagePath] = useState(task.image || "");
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const imagePreview = useObjectUrl(imageFile);
   const [overview, setOverview] = useState(initialContent.overview_html || task.description);
   const [terms, setTerms] = useState(initialContent.terms_html || "");
   const [verificationTime, setVerificationTime] = useState(initialContent.verification_time || "24–48 hours");
@@ -6011,8 +6120,14 @@ function EditTaskForm({
   const [requirements, setRequirements] = useState<string[]>(task.requirements.length ? task.requirements : ["Upload a readable receipt", "Include the transaction reference"]);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [steps, setSteps] = useState<EditorItem[]>((initialContent.steps || task.instructions.map((body, index) => ({ id: String(index), title: `Step ${index + 1}`, body }))).map((item: any) => ({ id: item.id || `${Date.now()}-${Math.random()}`, title: item.title || "", body: item.body || "" })));
-  const [dos, setDos] = useState<EditorItem[]>((initialContent.dos || []).map((item: any) => ({ id: item.id || `${Date.now()}-${Math.random()}`, title: item.title || "", body: item.body || "" })));
-  const [donts, setDonts] = useState<EditorItem[]>((initialContent.donts || []).map((item: any) => ({ id: item.id || `${Date.now()}-${Math.random()}`, title: item.title || "", body: item.body || "" })));
+  const [guidelines, setGuidelines] = useState<EditorItem[]>(() => {
+    const structured = (initialContent.guidelines || []).map((item: any) => ({ id: item.id || `${Date.now()}-${Math.random()}`, title: item.title || "", body: item.body || "", guidelineType: item.type === "dont" ? "dont" as const : "do" as const }));
+    if (structured.length) return structured;
+    return [
+      ...(initialContent.dos || []).map((item: any) => ({ id: item.id || `${Date.now()}-${Math.random()}`, title: item.title || "", body: item.body || "", guidelineType: "do" as const })),
+      ...(initialContent.donts || []).map((item: any) => ({ id: item.id || `${Date.now()}-${Math.random()}`, title: item.title || "", body: item.body || "", guidelineType: "dont" as const })),
+    ];
+  });
   const [faqs, setFaqs] = useState<EditorItem[]>((initialContent.faqs || []).map((item: any) => ({ id: item.id || `${Date.now()}-${Math.random()}`, question: item.question || "", answer: item.answer || "" })));
   const priceValue = Number(price);
   const incentiveValue = Number(incentive);
@@ -6028,6 +6143,7 @@ function EditTaskForm({
       title: title.trim(),
       slug: slug.trim() || undefined,
       image_path: imagePath.trim() || null,
+      featured_image: imageFile || undefined,
       description: description.trim(),
       reimbursement_amount: priceValue,
       incentive_amount: incentiveValue,
@@ -6035,7 +6151,7 @@ function EditTaskForm({
       proof_requirements: requirements.filter(Boolean),
       instructions: description.split("\n").map((item) => item.trim()).filter(Boolean),
       status: nextStatus,
-      content: { overview_html: sanitizeRichText(overview) || description.trim(), terms_html: sanitizeRichText(terms) || null, verification_time: verificationTime.trim() || null, upload_guidance: sanitizeRichText(uploadGuidance) || null, steps: cleanEditorItems(steps), dos: cleanEditorItems(dos), donts: cleanEditorItems(donts), faqs: cleanEditorItems(faqs) },
+      content: { overview_html: sanitizeRichText(overview) || description.trim(), terms_html: sanitizeRichText(terms) || null, verification_time: verificationTime.trim() || null, upload_guidance: sanitizeRichText(uploadGuidance) || null, steps: cleanEditorItems(steps), guidelines: cleanGuidelines(guidelines), dos: legacyGuidelines(guidelines, "do"), donts: legacyGuidelines(guidelines, "dont"), faqs: cleanEditorItems(faqs) },
     });
   };
 
@@ -6058,7 +6174,7 @@ function EditTaskForm({
           <span className="mt-1.5 block text-[10px] font-normal text-subtle">Shown to members before they open the full task details.</span>
         </label>
         <label className="text-xs font-semibold text-ink">Slug (optional)<input className="form-field mt-2" value={slug} onChange={(event) => setSlug(event.target.value)} placeholder="Keep existing slug" /></label>
-        <label className="text-xs font-semibold text-ink">Featured image URL<input className="form-field mt-2" value={imagePath} onChange={(event) => setImagePath(event.target.value)} /></label>
+        <TaskFeaturedImageField imagePath={imagePath} imageFile={imageFile} imagePreview={imagePreview} onFileChange={setImageFile} onRemove={() => { setImageFile(null); setImagePath(""); }} disabled={processing} />
         <label className="text-xs font-semibold text-ink">Task status<select className="form-field mt-2" value={status} onChange={(event) => setStatus(event.target.value as "paused" | "available" | "archived")}><option value="paused">Paused</option><option value="available">Active / published</option><option value="archived">Archived</option></select></label>
         <label className="text-xs font-semibold text-ink">
           Reimbursement
@@ -6080,8 +6196,7 @@ function EditTaskForm({
         <fieldset className="sm:col-span-2 rounded-xl border border-line p-4"><legend className="px-1 text-sm font-semibold text-ink">Proof requirements</legend><div className="mt-2 grid gap-3 sm:grid-cols-2"><label className="text-xs font-semibold text-ink">Verification time<input className="form-field mt-2" value={verificationTime} onChange={(event) => setVerificationTime(event.target.value)} /></label><div><p className="mb-1 text-xs font-semibold text-ink">Upload guidance</p><RichTextEditor value={uploadGuidance} onChange={setUploadGuidance} placeholder="Tell members what proof to upload." minHeight="min-h-20" /></div></div></fieldset>
         <ProofRequirementEditor items={requirements} setItems={setRequirements} />
         <EditorItems title="Step-by-step instructions" items={steps} setItems={setSteps} kind="step" />
-        <EditorItems title="Do’s" items={dos} setItems={setDos} kind="item" />
-        <EditorItems title="Don’ts" items={donts} setItems={setDonts} kind="item" />
+        <EditorItems title="Guidelines" items={guidelines} setItems={setGuidelines} kind="guideline" />
         <EditorItems title="FAQs (optional)" items={faqs} setItems={setFaqs} kind="faq" />
       </div>
       <div className="flex flex-col-reverse gap-2 border-t border-line pt-4 sm:flex-row sm:justify-end">
@@ -6091,7 +6206,7 @@ function EditTaskForm({
         <button type="button" disabled={!valid || processing} onClick={() => save("archived")} className="btn-ghost text-error disabled:opacity-50">Archive</button>
         <button type="button" disabled={!valid || processing} onClick={() => save("available")} className="btn-primary disabled:opacity-50">{processing ? "Publishing…" : "Publish / update"}<Check size={15} /></button>
       </div>
-      <Modal open={previewOpen} title="Preview task" description="Review the member-facing content before saving or publishing." onClose={() => setPreviewOpen(false)} size="xl" bodyClassName="p-5 sm:p-6"><TaskEditorPreview title={title} image={imagePath} overview={overview || description} terms={terms} price={price} incentive={incentive} verificationTime={verificationTime} steps={steps} requirements={requirements} /></Modal>
+      <Modal open={previewOpen} title="Preview task" description="Review the member-facing content before saving or publishing." onClose={() => setPreviewOpen(false)} size="xl" bodyClassName="p-5 sm:p-6"><TaskEditorPreview title={title} image={imagePreview || imagePath} overview={overview || description} terms={terms} price={price} incentive={incentive} verificationTime={verificationTime} steps={steps} requirements={requirements} guidelines={guidelines} /></Modal>
     </form>
   );
 }

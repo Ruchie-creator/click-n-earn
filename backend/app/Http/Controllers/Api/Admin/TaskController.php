@@ -11,8 +11,10 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class TaskController extends ApiController
 {
@@ -118,6 +120,7 @@ class TaskController extends ApiController
                 ]);
             }
             $before = $locked->toArray();
+            $previousImagePath = $locked->image_path;
             if (isset($data['reimbursement_amount']) || isset($data['incentive_amount'])) {
                 $data['expected_payout'] = Money::add(
                     (string) ($data['reimbursement_amount'] ?? $locked->reimbursement_amount),
@@ -127,8 +130,43 @@ class TaskController extends ApiController
             $locked->update($data);
             $audit->record('task.updated', $locked, $request, before: $before, after: $locked->fresh()->toArray(), actorId: $request->user()->id);
 
+            if (array_key_exists('image_path', $data) && $data['image_path'] !== $previousImagePath) {
+                $this->deleteStoredTaskImage($previousImagePath);
+            }
+
             return $locked->fresh();
         });
+
+        return $this->ok($this->taskPayload($task));
+    }
+
+    public function uploadImage(Request $request, Task $task, AuditLogService $audit): JsonResponse
+    {
+        $data = $request->validate([
+            'image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'extensions:jpg,jpeg,png,webp', 'max:5120', 'dimensions:max_width=3000,max_height=3000'],
+        ]);
+
+        $previousImagePath = $task->image_path;
+        $storedPath = $data['image']->storePublicly('task-images/uploads', 'public');
+
+        try {
+            $task = DB::transaction(function () use ($task, $storedPath, $request, $audit): Task {
+                $locked = Task::query()->lockForUpdate()->findOrFail($task->id);
+                $before = $locked->toArray();
+                $locked->forceFill([
+                    'image_path' => route('task-images.show', ['filename' => basename($storedPath)]),
+                ])->save();
+                $audit->record('task.image_updated', $locked, $request, before: $before, after: $locked->fresh()->toArray(), actorId: $request->user()->id);
+
+                return $locked->fresh();
+            });
+        } catch (Throwable $exception) {
+            Storage::disk('public')->delete($storedPath);
+
+            throw $exception;
+        }
+
+        $this->deleteStoredTaskImage($previousImagePath);
 
         return $this->ok($this->taskPayload($task));
     }
@@ -226,6 +264,12 @@ class TaskController extends ApiController
             'content.steps.*.id' => ['nullable', 'string', 'max:100'],
             'content.steps.*.title' => ['nullable', 'string', 'max:180'],
             'content.steps.*.body' => ['nullable', 'string', 'max:20000'],
+            'content.guidelines' => ['nullable', 'array', 'max:100'],
+            'content.guidelines.*' => ['array'],
+            'content.guidelines.*.id' => ['nullable', 'string', 'max:100'],
+            'content.guidelines.*.type' => ['required', 'string', 'in:do,dont'],
+            'content.guidelines.*.title' => ['nullable', 'string', 'max:180'],
+            'content.guidelines.*.body' => ['nullable', 'string', 'max:10000'],
             'content.dos' => ['nullable', 'array', 'max:100'],
             'content.dos.*' => ['array'],
             'content.dos.*.id' => ['nullable', 'string', 'max:100'],
@@ -270,6 +314,7 @@ class TaskController extends ApiController
             'verification_time' => $this->plainText($content['verification_time'] ?? null, 120),
             'upload_guidance' => $this->safeRichText($content['upload_guidance'] ?? null),
             'steps' => $this->normalizeEntries($content['steps'] ?? [], 'body'),
+            'guidelines' => $this->normalizeGuidelines($content['guidelines'] ?? []),
             'dos' => $this->normalizeEntries($content['dos'] ?? [], 'body'),
             'donts' => $this->normalizeEntries($content['donts'] ?? [], 'body'),
             'faqs' => $this->normalizeEntries($content['faqs'] ?? [], 'answer', 'question'),
@@ -302,6 +347,33 @@ class TaskController extends ApiController
         return $normalized;
     }
 
+    /** @return array<int, array<string, string>> */
+    private function normalizeGuidelines(array $entries): array
+    {
+        $normalized = [];
+
+        foreach ($entries as $entry) {
+            if (! is_array($entry)) {
+                continue;
+            }
+
+            $title = $this->plainText($entry['title'] ?? null, 500);
+            $body = $this->safeRichText($entry['body'] ?? null);
+            if ($title === null && $body === null) {
+                continue;
+            }
+
+            $normalized[] = [
+                'id' => $this->plainText($entry['id'] ?? null, 100) ?: Str::uuid()->toString(),
+                'type' => ($entry['type'] ?? 'do') === 'dont' ? 'dont' : 'do',
+                'title' => $title ?? '',
+                'body' => $body ?? '',
+            ];
+        }
+
+        return $normalized;
+    }
+
     private function plainText(mixed $value, int $maxLength): ?string
     {
         if ($value === null) {
@@ -326,5 +398,21 @@ class TaskController extends ApiController
         $clean = trim($clean);
 
         return $clean === '' ? null : $clean;
+    }
+
+    private function deleteStoredTaskImage(?string $imagePath): void
+    {
+        $path = parse_url((string) $imagePath, PHP_URL_PATH) ?: (string) $imagePath;
+        $prefix = '/task-images/uploads/';
+        if (! str_starts_with($path, $prefix)) {
+            return;
+        }
+
+        $filename = basename($path);
+        if ($filename === '' || str_contains($filename, '..') || ! preg_match('/^[A-Za-z0-9._-]+$/', $filename)) {
+            return;
+        }
+
+        Storage::disk('public')->delete('task-images/uploads/'.$filename);
     }
 }

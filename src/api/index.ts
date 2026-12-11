@@ -159,6 +159,11 @@ export const api = {
   adminUpdateTask(id: string | number, payload: Record<string, unknown>) {
     return apiFetch<ApiEnvelope<ApiTask>>('/admin/tasks/' + id, { method: 'PATCH', body: JSON.stringify(payload) })
   },
+  adminUploadTaskImage(id: string | number, file: File, onProgress?: (progress: number) => void) {
+    const body = new FormData()
+    body.append('image', file)
+    return apiUpload<ApiEnvelope<ApiTask>>('/admin/tasks/' + id + '/image', body, onProgress)
+  },
   adminDeleteTask(id: string | number) {
     return apiFetch<ApiEnvelope<{ deleted: boolean }>>('/admin/tasks/' + id, { method: 'DELETE' })
   },

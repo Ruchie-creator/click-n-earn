@@ -78,6 +78,7 @@ export type ApiTask = {
 };
 
 export type ApiTaskContentItem = { id?: string; title?: string; body?: string };
+export type ApiTaskGuideline = { id?: string; type?: 'do' | 'dont'; title?: string; body?: string };
 export type ApiTaskFaq = { id?: string; question?: string; answer?: string };
 export type ApiTaskContent = {
   overview_html?: string | null;
@@ -85,6 +86,7 @@ export type ApiTaskContent = {
   verification_time?: string | null;
   upload_guidance?: string | null;
   steps?: ApiTaskContentItem[];
+  guidelines?: ApiTaskGuideline[];
   dos?: ApiTaskContentItem[];
   donts?: ApiTaskContentItem[];
   faqs?: ApiTaskFaq[];

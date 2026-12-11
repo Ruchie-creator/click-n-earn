@@ -37,6 +37,10 @@ class StructuredTaskContentTest extends TestCase
                 'verification_time' => '24–48 hours',
                 'upload_guidance' => '<p>JPG or PDF</p>',
                 'steps' => [['id' => 'step-1', 'title' => 'Buy', 'body' => '<p>Make a genuine purchase.</p>']],
+                'guidelines' => [
+                    ['type' => 'do', 'title' => 'Keep proof', 'body' => 'Keep the original receipt.'],
+                    ['type' => 'dont', 'title' => 'No edits', 'body' => '<em>Do not alter proof.</em>'],
+                ],
                 'dos' => [['title' => 'Keep proof', 'body' => 'Keep the original receipt.']],
                 'donts' => [['title' => 'No edits', 'body' => '<em>Do not alter proof.</em>']],
                 'faqs' => [['question' => 'When is it paid?', 'answer' => 'After approval.']],
@@ -48,6 +52,7 @@ class StructuredTaskContentTest extends TestCase
         $this->assertDatabaseHas('tasks', ['id' => $taskId]);
         $this->assertStringNotContainsString('<script>', $response->json('data.content.overview_html'));
         $this->assertSame('step-1', $response->json('data.content.steps.0.id'));
+        $this->assertSame('dont', $response->json('data.content.guidelines.1.type'));
 
         $this->getJson('/api/public/tasks/structured-content-task-'.substr(sha1((string) $taskId), 0, 5))
             ->assertNotFound();

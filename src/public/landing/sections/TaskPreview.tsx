@@ -29,7 +29,7 @@ function TaskCard({ task }: { task: PublicTask }) {
   return (
     <article className="ce-card ce-card-hover flex h-full flex-col p-5 sm:p-6">
       <div className="ce-task-preview-image">
-        <img src={task.image || '/public-images/tasks-hero.webp'} alt="" loading="lazy" decoding="async" />
+        {task.image ? <img src={task.image} alt="" loading="lazy" decoding="async" /> : <span aria-hidden="true" />}
       </div>
       <div className="flex items-center justify-between gap-3">
         <span className="truncate text-[11px] font-semibold uppercase tracking-wider text-[#4F6FAE]">Featured task</span>

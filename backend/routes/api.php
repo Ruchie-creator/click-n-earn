@@ -92,6 +92,7 @@ Route::middleware(['auth:sanctum', 'active', 'throttle:api'])->group(function ()
             Route::post('tasks', [AdminTaskController::class, 'store']);
             Route::get('tasks/{task}', [AdminTaskController::class, 'show']);
             Route::patch('tasks/{task}', [AdminTaskController::class, 'update']);
+            Route::post('tasks/{task}/image', [AdminTaskController::class, 'uploadImage']);
             Route::delete('tasks/{task}', [AdminTaskController::class, 'destroy']);
             Route::post('tasks/{task}/force-delete', [AdminTaskController::class, 'forceDestroy']);
             Route::post('tasks/{task}/status', [AdminTaskController::class, 'changeStatus']);
