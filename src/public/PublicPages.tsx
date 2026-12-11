@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ArrowLeft, ArrowRight, ArrowUp, ChevronDown, Menu, Search, SlidersHorizontal, X } from 'lucide-react'
 import { api, type PublicTask } from '../api'
-import { formatCurrency } from '../components'
+import { formatCurrency, TaskImage } from '../components'
 import './landing/landing.css'
 
 function navigate(href: string): void {
@@ -100,7 +100,12 @@ function RewardBreakdown({ task }: { task: PublicTask }) {
 function TaskCard({ task }: { task: PublicTask }) {
   return <article className="ce-public-task-card">
     <div className="ce-task-image">
-      {task.image ? <img src={task.image} alt="" loading="lazy" decoding="async" /> : <span aria-hidden="true" />}
+      <TaskImage
+        src={task.image}
+        alt=""
+        className="h-full w-full object-cover"
+        fallbackClassName="grid h-full w-full place-items-center bg-[#EEF2F8] text-[#8A99AD]"
+      />
       <div><span className="ce-available-dot">Available now</span></div>
     </div>
     <div className="ce-task-card-body">
@@ -164,7 +169,7 @@ export function PublicTaskDetailPage({ slug, authenticated, onReserve }: { slug:
     }
     navigate(`/login?next=${encodeURIComponent(`/tasks/${task.slug}`)}`)
   }
-  return <div className="ce-public-page"><PublicHeader active="tasks" /><main id="main" className="ce-detail-page ce-public-container"><button className="ce-back-link" onClick={() => navigate('/tasks')}><ArrowLeft size={17} />All available tasks</button><div className="ce-detail-layout"><article><p className="ce-public-eyebrow">Available task</p><h1>{task.title}</h1><p className="ce-detail-summary">{task.short_description}</p>{task.image ? <img className="ce-detail-image" src={task.image} alt="" /> : null}<section><h2>What to expect</h2><p>Reserve this task from your account. You’ll see the complete instructions and proof requirements only after your reservation is confirmed.</p><ul><li>Review the stated reward before reserving.</li><li>Complete the task through the required purchase flow.</li><li>Submit the requested proof for review.</li></ul></section></article><aside><div className="ce-detail-reward"><p>Reward summary</p><RewardBreakdown task={task} /><button className="ce-public-primary w-full" onClick={reserve}>Reserve task <ArrowRight size={17} /></button><small>You’ll need an account to reserve this task. Reward terms are recorded when your reservation is confirmed.</small></div></aside></div></main><PublicFooter /></div>
+  return <div className="ce-public-page"><PublicHeader active="tasks" /><main id="main" className="ce-detail-page ce-public-container"><button className="ce-back-link" onClick={() => navigate('/tasks')}><ArrowLeft size={17} />All available tasks</button><div className="ce-detail-layout"><article><p className="ce-public-eyebrow">Available task</p><h1>{task.title}</h1><p className="ce-detail-summary">{task.short_description}</p>{task.image ? <TaskImage src={task.image} alt="" className="ce-detail-image" fallbackClassName="ce-detail-image grid place-items-center bg-[#EEF2F8] text-[#8A99AD]" /> : null}<section><h2>What to expect</h2><p>Reserve this task from your account. You’ll see the complete instructions and proof requirements only after your reservation is confirmed.</p><ul><li>Review the stated reward before reserving.</li><li>Complete the task through the required purchase flow.</li><li>Submit the requested proof for review.</li></ul></section></article><aside><div className="ce-detail-reward"><p>Reward summary</p><RewardBreakdown task={task} /><button className="ce-public-primary w-full" onClick={reserve}>Reserve task <ArrowRight size={17} /></button><small>You’ll need an account to reserve this task. Reward terms are recorded when your reservation is confirmed.</small></div></aside></div></main><PublicFooter /></div>
 }
 
 export function PublicLegalPage({ type }: { type: 'terms' | 'privacy' }) {

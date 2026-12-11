@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api, type PublicTask as ApiPublicTask } from '../../../api';
+import { TaskImage } from '../../../components';
 import { LANDING_CONFIG as C } from '../config';
 import { Icon } from '../icons';
 import { Btn, Container, LandingLink, money, Reveal, SectionHead } from '../ui';
@@ -29,7 +30,12 @@ function TaskCard({ task }: { task: PublicTask }) {
   return (
     <article className="ce-card ce-card-hover flex h-full flex-col p-5 sm:p-6">
       <div className="ce-task-preview-image">
-        {task.image ? <img src={task.image} alt="" loading="lazy" decoding="async" /> : <span aria-hidden="true" />}
+        <TaskImage
+          src={task.image}
+          alt=""
+          className="h-full w-full object-cover"
+          fallbackClassName="grid h-full w-full place-items-center bg-[#EEF2F8] text-[#8A99AD]"
+        />
       </div>
       <div className="flex items-center justify-between gap-3">
         <span className="truncate text-[11px] font-semibold uppercase tracking-wider text-[#4F6FAE]">Featured task</span>

@@ -60,6 +60,7 @@ import type { NotificationItem, Task } from "./data";
 import type { ApiUser } from "./api/contracts";
 import { api } from "./api";
 import type { ToastKind } from "./feedback";
+import { normalizeTaskImageUrl } from "./taskImages";
 
 export type AppPage =
   | "landing"
@@ -218,6 +219,51 @@ export function Avatar({
   );
 }
 
+export function TaskImage({
+  src,
+  alt = "",
+  className = "",
+  fallbackClassName,
+  loading = "lazy",
+  decoding = "async",
+}: {
+  src?: string | null;
+  alt?: string;
+  className?: string;
+  fallbackClassName?: string;
+  loading?: "eager" | "lazy";
+  decoding?: "async" | "sync" | "auto";
+}) {
+  const normalizedSrc = normalizeTaskImageUrl(src);
+  const [imageFailed, setImageFailed] = useState(false);
+
+  useEffect(() => setImageFailed(false), [normalizedSrc]);
+
+  if (!normalizedSrc || imageFailed) {
+    return (
+      <span
+        className={fallbackClassName ?? `grid place-items-center bg-[#EEF2F8] text-subtle ${className}`}
+        aria-hidden={alt ? undefined : true}
+        aria-label={alt || undefined}
+        role={alt ? "img" : undefined}
+      >
+        <ImageIcon size={28} strokeWidth={1.5} />
+      </span>
+    );
+  }
+
+  return (
+    <img
+      src={normalizedSrc}
+      alt={alt}
+      loading={loading}
+      decoding={decoding}
+      className={className}
+      onError={() => setImageFailed(true)}
+    />
+  );
+}
+
 export function StatusBadge({
   children,
   tone = "neutral",
@@ -371,15 +417,12 @@ export function TaskCard({
   return (
     <article className="card lift overflow-hidden">
       <div className="relative aspect-[1.65/1] overflow-hidden bg-[#E9EEF5]">
-        {task.image && (
-          <img
-            src={task.image}
-            alt=""
-            loading="lazy"
-            decoding="async"
-            className="task-image h-full w-full object-cover transition-transform duration-500 hover:scale-[1.03]"
-          />
-        )}
+        <TaskImage
+          src={task.image}
+          alt=""
+          className="task-image h-full w-full object-cover transition-transform duration-500 hover:scale-[1.03]"
+          fallbackClassName="grid h-full w-full place-items-center bg-[#E9EEF5] text-subtle"
+        />
         <div className="absolute inset-x-0 top-0 flex items-center justify-between p-3">
           <StatusBadge tone={statusTone} dot>
             {displayStatus}
@@ -447,11 +490,12 @@ export function MarketplaceTaskRow({
     <article className="card overflow-hidden transition-[box-shadow,border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-[#C8D8EB] hover:shadow-[0_12px_28px_rgba(31,53,88,0.08)]">
       <div className="grid gap-4 p-3 sm:grid-cols-[164px_minmax(0,1fr)_150px] sm:items-center sm:p-3.5">
         <div className="h-32 overflow-hidden rounded-xl bg-[#EEF2F8] sm:h-[132px]">
-          {task.image ? (
-            <img src={task.image} alt="" loading="lazy" decoding="async" className="task-image h-full w-full object-cover" />
-          ) : (
-            <div className="grid h-full place-items-center text-navy"><ImageIcon size={30} strokeWidth={1.5} /></div>
-          )}
+          <TaskImage
+            src={task.image}
+            alt=""
+            className="task-image h-full w-full object-cover"
+            fallbackClassName="grid h-full w-full place-items-center text-navy"
+          />
         </div>
         <div className="min-w-0 self-stretch py-1 sm:py-2">
           <div className="flex flex-wrap items-start justify-between gap-3">

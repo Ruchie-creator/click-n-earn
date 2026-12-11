@@ -26,12 +26,13 @@ class AdminTaskImageUploadTest extends TestCase
 
         $imageUrl = $task->fresh()->image_path;
         $this->assertIsString($imageUrl);
-        $this->assertMatchesRegularExpression('#^https?://.*/task-images/uploads/[A-Za-z0-9._-]+$#', $imageUrl);
+        $this->assertMatchesRegularExpression('#^https?://.*/api/task-images/uploads/[A-Za-z0-9._-]+$#', $imageUrl);
 
         $filename = basename((string) parse_url($imageUrl, PHP_URL_PATH));
         $storedPath = 'task-images/uploads/'.$filename;
         Storage::disk('public')->assertExists($storedPath);
         $this->get($imageUrl)->assertOk();
+        $this->get('/api/task-images/uploads/'.$filename)->assertOk();
         $response->assertJsonPath('data.image', $imageUrl);
 
         $this->actingAs($admin, 'sanctum')->patchJson('/api/admin/tasks/'.$task->id, [

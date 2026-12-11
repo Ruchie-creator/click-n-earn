@@ -154,7 +154,7 @@ class TaskController extends ApiController
                 $locked = Task::query()->lockForUpdate()->findOrFail($task->id);
                 $before = $locked->toArray();
                 $locked->forceFill([
-                    'image_path' => route('task-images.show', ['filename' => basename($storedPath)]),
+                    'image_path' => route('api-task-images.show', ['filename' => basename($storedPath)]),
                 ])->save();
                 $audit->record('task.image_updated', $locked, $request, before: $before, after: $locked->fresh()->toArray(), actorId: $request->user()->id);
 
@@ -403,8 +403,7 @@ class TaskController extends ApiController
     private function deleteStoredTaskImage(?string $imagePath): void
     {
         $path = parse_url((string) $imagePath, PHP_URL_PATH) ?: (string) $imagePath;
-        $prefix = '/task-images/uploads/';
-        if (! str_starts_with($path, $prefix)) {
+        if (! str_starts_with($path, '/task-images/uploads/') && ! str_starts_with($path, '/api/task-images/uploads/')) {
             return;
         }
 

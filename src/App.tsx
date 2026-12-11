@@ -151,6 +151,7 @@ import {
   Sidebar,
   StatCard,
   StatusBadge,
+  TaskImage,
   TableEmpty,
   TaskCard,
   Topbar,
@@ -1887,13 +1888,12 @@ function MyTasksPage({
             <article key={reservation.id} className="card p-4 sm:p-5">
               <div className="flex flex-col gap-5 lg:flex-row lg:items-center">
                 <div className="flex min-w-0 flex-1 items-center gap-3">
-                  {reservation.task.image && (
-                    <img
-                      src={reservation.task.image}
-                      alt=""
-                      className="task-image h-16 w-16 shrink-0 rounded-xl object-cover"
-                    />
-                  )}
+                  <TaskImage
+                    src={reservation.task.image}
+                    alt=""
+                    className="task-image h-16 w-16 shrink-0 rounded-xl object-cover"
+                    fallbackClassName="grid h-16 w-16 shrink-0 place-items-center rounded-xl bg-[#EEF2F8] text-subtle"
+                  />
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <h2 className="truncate text-sm font-semibold text-ink">
@@ -2035,7 +2035,7 @@ function TaskDetailPage({
         <div><div className="flex flex-wrap items-center gap-2"><h1 className="text-3xl font-semibold tracking-[-0.05em] text-ink sm:text-4xl">{task.title || "Task details"}</h1><StatusBadge tone={available || purchased ? "success" : "neutral"} dot>{purchased ? "Reserved" : available ? "Available now" : "Unavailable"}</StatusBadge></div><p className="mt-2 max-w-3xl text-sm leading-6 text-muted">{task.description || "Review the task details, reserve the task, then submit proof for verification."}</p></div>
         <div className="flex flex-wrap gap-2"><a aria-disabled={!task.checkoutUrl} href={task.checkoutUrl || undefined} target="_blank" rel="noreferrer" className={`btn-primary ${!task.checkoutUrl ? "pointer-events-none opacity-50" : ""}`}><ExternalLink size={16} /> Visit product page</a><button disabled={(!available && !purchased) || processing || !eligible} onClick={purchased ? () => onNavigate("my-tasks") : reserve} className="btn-secondary disabled:opacity-50">{purchased ? "View my task" : processing ? "Reserving…" : "Reserve task"}<ArrowRight size={15} /></button></div>
       </div>
-      <section className="card overflow-hidden"><div className="grid gap-0 lg:grid-cols-[250px_minmax(0,1fr)_190px]"><div className="aspect-[16/9] overflow-hidden bg-canvas lg:aspect-auto">{task.image ? <img src={task.image} alt="" className="task-image h-full w-full object-cover outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10" /> : <div className="grid h-full min-h-28 place-items-center text-subtle" aria-label="No featured image"><ImageIcon size={30} strokeWidth={1.5} /></div>}</div><div className="grid gap-4 p-5 sm:grid-cols-2 xl:grid-cols-4"><div><p className="text-[11px] text-muted">Purchase cost</p><strong className="number mt-1 block text-lg text-ink">{formatCurrency(task.productPrice)}</strong></div><div><p className="text-[11px] text-muted">Reimbursement</p><strong className="number mt-1 block text-lg text-success">{formatCurrency(task.productPrice)}</strong></div><div><p className="text-[11px] text-muted">Bonus</p><strong className="number mt-1 block text-lg text-success">+{formatCurrency(task.incentive)}</strong></div><div className="rounded-lg bg-[#ECFDF3] px-3 py-2"><p className="text-[11px] text-success">Total payout</p><strong className="number mt-1 block text-lg text-success">{formatCurrency(payout)}</strong></div></div><div className="border-t border-line p-5 lg:border-l lg:border-t-0"><p className="text-[11px] text-muted">Verification time</p><strong className="mt-1 block text-sm text-navy">{content.verification_time || "24–48 hours"}</strong>{purchased && <button onClick={() => onNavigate("my-tasks")} className="btn-secondary mt-4 min-h-10 w-full justify-center text-xs"><Upload size={14} /> Submit proof</button>}</div></div></section>
+      <section className="card overflow-hidden"><div className="grid gap-0 lg:grid-cols-[250px_minmax(0,1fr)_190px]"><div className="aspect-[16/9] overflow-hidden bg-canvas lg:aspect-auto"><TaskImage src={task.image} alt="" className="task-image h-full w-full object-cover outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10" fallbackClassName="grid h-full min-h-28 place-items-center text-subtle" /></div><div className="grid gap-4 p-5 sm:grid-cols-2 xl:grid-cols-4"><div><p className="text-[11px] text-muted">Purchase cost</p><strong className="number mt-1 block text-lg text-ink">{formatCurrency(task.productPrice)}</strong></div><div><p className="text-[11px] text-muted">Reimbursement</p><strong className="number mt-1 block text-lg text-success">{formatCurrency(task.productPrice)}</strong></div><div><p className="text-[11px] text-muted">Bonus</p><strong className="number mt-1 block text-lg text-success">+{formatCurrency(task.incentive)}</strong></div><div className="rounded-lg bg-[#ECFDF3] px-3 py-2"><p className="text-[11px] text-success">Total payout</p><strong className="number mt-1 block text-lg text-success">{formatCurrency(payout)}</strong></div></div><div className="border-t border-line p-5 lg:border-l lg:border-t-0"><p className="text-[11px] text-muted">Verification time</p><strong className="mt-1 block text-sm text-navy">{content.verification_time || "24–48 hours"}</strong>{purchased && <button onClick={() => onNavigate("my-tasks")} className="btn-secondary mt-4 min-h-10 w-full justify-center text-xs"><Upload size={14} /> Submit proof</button>}</div></div></section>
       <div role="tablist" aria-label="Task details" className="card flex overflow-x-auto p-1.5">{tabs.map(([id, label]) => <button key={id} id={`task-tab-${id}`} role="tab" aria-selected={activeTab === id} aria-controls={`task-panel-${id}`} onClick={() => setActiveTab(id)} className={`min-h-10 shrink-0 rounded-lg px-4 text-sm font-semibold transition ${activeTab === id ? "bg-soft-blue text-navy" : "text-muted hover:bg-canvas"}`}>{label}</button>)}</div>
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
         <section id={`task-panel-${activeTab}`} role="tabpanel" aria-live="polite" className="card p-5 sm:p-7">
@@ -2148,13 +2148,12 @@ function ProofPage({
       <div className="grid gap-5 xl:grid-cols-[1.15fr_0.85fr]">
         <section className="card p-5 sm:p-6">
           <div className="flex items-center gap-3 border-b border-line pb-5">
-            {task.image && (
-              <img
-                src={task.image}
-                alt=""
-                className="task-image h-12 w-12 rounded-xl object-cover"
-              />
-            )}
+            <TaskImage
+              src={task.image}
+              alt=""
+              className="task-image h-12 w-12 rounded-xl object-cover"
+              fallbackClassName="grid h-12 w-12 place-items-center rounded-xl bg-[#EEF2F8] text-subtle"
+            />
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold text-ink">
                 {task.title}
@@ -5267,13 +5266,12 @@ function AdminTasksPage({
                     >
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-3">
-                          {task.image && (
-                            <img
-                              src={task.image}
-                              alt=""
-                              className="task-image h-11 w-11 rounded-md object-cover"
-                            />
-                          )}
+                          <TaskImage
+                            src={task.image}
+                            alt=""
+                            className="task-image h-11 w-11 rounded-md object-cover"
+                            fallbackClassName="grid h-11 w-11 place-items-center rounded-md bg-[#EEF2F8] text-subtle"
+                          />
                           <div>
                             <button
                               type="button"
@@ -5314,13 +5312,12 @@ function AdminTasksPage({
               {filtered.map((task) => (
                 <div key={task.id} className="px-5 py-4">
                   <div className="flex items-start gap-3">
-                  {task.image && (
-                    <img
-                      src={task.image}
-                      alt=""
-                      className="task-image h-12 w-12 shrink-0 rounded-lg object-cover"
-                    />
-                  )}
+                  <TaskImage
+                    src={task.image}
+                    alt=""
+                    className="task-image h-12 w-12 shrink-0 rounded-lg object-cover"
+                    fallbackClassName="grid h-12 w-12 shrink-0 place-items-center rounded-lg bg-[#EEF2F8] text-subtle"
+                  />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="truncate text-xs font-semibold text-ink">
@@ -5541,8 +5538,25 @@ function AdminTaskDetailPage({
         </div>
       </div>
 
-      <section className="task-command-hero fade-up stagger-1">
-        <div className="relative grid gap-8 lg:grid-cols-[minmax(0,1.3fr)_340px] lg:items-end">
+      <section className="task-command-hero relative isolate overflow-hidden fade-up stagger-1">
+        {task.image && (
+          <TaskImage
+            src={task.image}
+            alt=""
+            loading="eager"
+            className="absolute inset-0 h-full w-full scale-105 object-cover opacity-25 blur-[1px]"
+            fallbackClassName="hidden"
+          />
+        )}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_82%_18%,rgba(85,145,255,0.32),transparent_34%),linear-gradient(105deg,rgba(10,24,49,0.98)_0%,rgba(16,32,62,0.9)_46%,rgba(13,25,50,0.78)_100%)]"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(7,18,38,0.12),rgba(7,18,38,0.72))]"
+        />
+        <div className="relative z-10 grid gap-8 lg:grid-cols-[minmax(0,1.3fr)_340px] lg:items-end">
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <span className="task-command-kicker">TASK / {task.id.padStart(4, "0")}</span>
@@ -5826,7 +5840,12 @@ function TaskFeaturedImageField({ imagePath, imageFile, imagePreview, onFileChan
       <input ref={inputRef} className="sr-only" type="file" accept="image/jpeg,image/png,image/webp" disabled={disabled} onChange={(event) => { selectFile(event.target.files?.[0]); event.currentTarget.value = ""; }} />
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
         <div className="relative h-32 w-full shrink-0 overflow-hidden rounded-xl bg-[#E5EDF8] shadow-[inset_0_0_0_1px_rgba(31,53,88,0.08)] sm:w-48">
-          {preview ? <img src={preview} alt="Featured task preview" className="h-full w-full object-cover outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10" /> : <div className="grid h-full place-items-center text-navy/50"><ImageIcon size={34} strokeWidth={1.35} /></div>}
+          <TaskImage
+            src={preview}
+            alt="Featured task preview"
+            className="h-full w-full object-cover outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
+            fallbackClassName="grid h-full w-full place-items-center text-navy/50"
+          />
           {imageFile && <span className="absolute left-2 top-2 rounded-full bg-navy/85 px-2 py-1 text-[10px] font-semibold text-white">New image</span>}
         </div>
         <div className="min-w-0 flex-1">
@@ -5931,7 +5950,7 @@ function ProofRequirementEditor({ items, setItems }: { items: string[]; setItems
 function TaskEditorPreview({ title, image, overview, terms, price, incentive, verificationTime, steps, requirements, guidelines }: { title: string; image: string; overview: string; terms: string; price: string; incentive: string; verificationTime: string; steps: EditorItem[]; requirements: string[]; guidelines: EditorItem[] }) {
   const purchase = Number(price) || 0;
   const bonus = Number(incentive) || 0;
-  return <div className="space-y-5"><div className="flex flex-wrap items-start justify-between gap-4"><div><p className="eyebrow">Preview</p><h2 className="mt-1 text-2xl font-semibold tracking-[-0.04em] text-ink">{title || "Untitled task"}</h2><RichTextContent value={overview || "Add an overview to explain the offer."} className="mt-2 max-w-2xl" /></div>{image ? <img src={image} alt="" className="h-24 w-32 rounded-xl object-cover outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10" /> : null}</div><div className="grid gap-3 sm:grid-cols-4"><div className="rounded-xl bg-canvas p-3"><p className="text-[10px] text-muted">Purchase cost</p><strong className="number mt-1 block text-lg text-ink">{formatCurrency(purchase)}</strong></div><div className="rounded-xl bg-canvas p-3"><p className="text-[10px] text-muted">Reimbursement</p><strong className="number mt-1 block text-lg text-success">{formatCurrency(purchase)}</strong></div><div className="rounded-xl bg-canvas p-3"><p className="text-[10px] text-muted">Bonus</p><strong className="number mt-1 block text-lg text-success">+{formatCurrency(bonus)}</strong></div><div className="rounded-xl bg-[#ECFDF3] p-3"><p className="text-[10px] text-success">Total payout</p><strong className="number mt-1 block text-lg text-success">{formatCurrency(purchase + bonus)}</strong></div></div><div className="grid gap-5 lg:grid-cols-2"><section className="rounded-xl border border-line p-4"><h3 className="font-semibold text-ink">Steps</h3><ol className="mt-3 space-y-2">{steps.filter((item) => item.title || item.body).map((item, index) => <li key={item.id} className="flex gap-3 text-sm leading-6 text-muted"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-soft-blue text-xs font-bold text-navy">{index + 1}</span><span><strong className="text-ink">{item.title || `Step ${index + 1}`}</strong>{item.body ? <RichTextContent value={item.body} className="mt-1" /> : null}</span></li>)}</ol></section><section className="rounded-xl border border-line p-4"><h3 className="font-semibold text-ink">Proof & verification</h3><p className="mt-2 text-sm leading-6 text-muted">{verificationTime || "After administrator review"}</p><ul className="mt-3 space-y-2">{requirements.filter(Boolean).map((item) => <li key={item} className="flex gap-2 text-sm text-muted"><CheckCircle2 size={16} className="shrink-0 text-success" />{item}</li>)}</ul></section></div>{guidelines.some((item) => item.title || item.body) && <section className="rounded-xl border border-line p-4"><h3 className="font-semibold text-ink">Guidelines</h3><div className="mt-3 space-y-2">{guidelines.filter((item) => item.title || item.body).map((item) => <div key={item.id} className="flex gap-2 text-sm text-muted"><span className={`mt-0.5 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${item.guidelineType === "dont" ? "bg-red-100 text-error" : "bg-[#D9F7E2] text-success"}`}>{item.guidelineType === "dont" ? "Don’t" : "Do"}</span><div>{item.title ? <strong className="text-ink">{item.title}</strong> : null}{item.body ? <RichTextContent value={item.body} className="mt-1" /> : null}</div></div>)}</div></section>}{terms ? <section className="rounded-xl border border-line p-4"><h3 className="font-semibold text-ink">Terms</h3><RichTextContent value={terms} className="mt-2" /></section> : null}</div>;
+  return <div className="space-y-5"><div className="flex flex-wrap items-start justify-between gap-4"><div><p className="eyebrow">Preview</p><h2 className="mt-1 text-2xl font-semibold tracking-[-0.04em] text-ink">{title || "Untitled task"}</h2><RichTextContent value={overview || "Add an overview to explain the offer."} className="mt-2 max-w-2xl" /></div>{image ? <TaskImage src={image} alt="" className="h-24 w-32 rounded-xl object-cover outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10" fallbackClassName="grid h-24 w-32 place-items-center rounded-xl bg-[#EEF2F8] text-subtle" /> : null}</div><div className="grid gap-3 sm:grid-cols-4"><div className="rounded-xl bg-canvas p-3"><p className="text-[10px] text-muted">Purchase cost</p><strong className="number mt-1 block text-lg text-ink">{formatCurrency(purchase)}</strong></div><div className="rounded-xl bg-canvas p-3"><p className="text-[10px] text-muted">Reimbursement</p><strong className="number mt-1 block text-lg text-success">{formatCurrency(purchase)}</strong></div><div className="rounded-xl bg-canvas p-3"><p className="text-[10px] text-muted">Bonus</p><strong className="number mt-1 block text-lg text-success">+{formatCurrency(bonus)}</strong></div><div className="rounded-xl bg-[#ECFDF3] p-3"><p className="text-[10px] text-success">Total payout</p><strong className="number mt-1 block text-lg text-success">{formatCurrency(purchase + bonus)}</strong></div></div><div className="grid gap-5 lg:grid-cols-2"><section className="rounded-xl border border-line p-4"><h3 className="font-semibold text-ink">Steps</h3><ol className="mt-3 space-y-2">{steps.filter((item) => item.title || item.body).map((item, index) => <li key={item.id} className="flex gap-3 text-sm leading-6 text-muted"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-soft-blue text-xs font-bold text-navy">{index + 1}</span><span><strong className="text-ink">{item.title || `Step ${index + 1}`}</strong>{item.body ? <RichTextContent value={item.body} className="mt-1" /> : null}</span></li>)}</ol></section><section className="rounded-xl border border-line p-4"><h3 className="font-semibold text-ink">Proof & verification</h3><p className="mt-2 text-sm leading-6 text-muted">{verificationTime || "After administrator review"}</p><ul className="mt-3 space-y-2">{requirements.filter(Boolean).map((item) => <li key={item} className="flex gap-2 text-sm text-muted"><CheckCircle2 size={16} className="shrink-0 text-success" />{item}</li>)}</ul></section></div>{guidelines.some((item) => item.title || item.body) && <section className="rounded-xl border border-line p-4"><h3 className="font-semibold text-ink">Guidelines</h3><div className="mt-3 space-y-2">{guidelines.filter((item) => item.title || item.body).map((item) => <div key={item.id} className="flex gap-2 text-sm text-muted"><span className={`mt-0.5 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${item.guidelineType === "dont" ? "bg-red-100 text-error" : "bg-[#D9F7E2] text-success"}`}>{item.guidelineType === "dont" ? "Don’t" : "Do"}</span><div>{item.title ? <strong className="text-ink">{item.title}</strong> : null}{item.body ? <RichTextContent value={item.body} className="mt-1" /> : null}</div></div>)}</div></section>}{terms ? <section className="rounded-xl border border-line p-4"><h3 className="font-semibold text-ink">Terms</h3><RichTextContent value={terms} className="mt-2" /></section> : null}</div>;
 }
 
 function CreateTaskForm({

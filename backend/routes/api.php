@@ -27,6 +27,7 @@ use App\Http\Controllers\Api\ReferralController;
 use App\Http\Controllers\Api\ReservationController;
 use App\Http\Controllers\Api\TaskController;
 use App\Http\Controllers\Api\WebhookController;
+use App\Http\Controllers\TaskImageController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('auth')->middleware('throttle:auth')->group(function (): void {
@@ -47,6 +48,9 @@ Route::get('profile-photos/{user}', [AuthController::class, 'showProfilePhoto'])
 Route::get('public/tasks', [PublicTaskController::class, 'index'])->middleware('throttle:api');
 Route::get('public/tasks/{task}', [PublicTaskController::class, 'show'])->middleware('throttle:api');
 Route::get('public/faqs', [FaqController::class, 'index'])->middleware('throttle:api');
+Route::get('task-images/uploads/{filename}', [TaskImageController::class, 'show'])
+    ->where('filename', '[A-Za-z0-9._-]+')
+    ->name('api-task-images.show');
 
 Route::middleware(['auth:sanctum', 'active', 'throttle:api'])->group(function (): void {
     Route::get('me', [AuthController::class, 'me']);
