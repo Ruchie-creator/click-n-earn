@@ -1,5 +1,12 @@
 export type ApiError = Error & { status?: number; details?: Record<string, string[]> }
 
+export class ApiNetworkError extends TypeError {
+  constructor() {
+    super('We could not reach the server. Check your connection and try again.')
+    this.name = 'ApiNetworkError'
+  }
+}
+
 const API_URL = (import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://127.0.0.1:8001/api' : '/api')).replace(/\/$/, '')
 const TOKEN_KEY = 'click-and-earn.token'
 
@@ -59,10 +66,16 @@ function headers(body?: BodyInit): HeadersInit {
 }
 
 export async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const response = await fetch(API_URL + (path.startsWith('/') ? path : '/' + path), {
-    ...options,
-    headers: { ...headers(options.body ?? undefined), ...(options.headers || {}) },
-  })
+  let response: Response
+  try {
+    response = await fetch(API_URL + (path.startsWith('/') ? path : '/' + path), {
+      ...options,
+      headers: { ...headers(options.body ?? undefined), ...(options.headers || {}) },
+    })
+  } catch (error) {
+    if (error instanceof Error && error.name === 'AbortError') throw error
+    throw new ApiNetworkError()
+  }
   const payload = await response.json().catch(() => ({}))
   if (!response.ok) {
     const error = new Error(payload?.message || 'The request could not be completed.') as ApiError
@@ -75,12 +88,18 @@ export async function apiFetch<T>(path: string, options: RequestInit = {}): Prom
 
 export async function apiDownload(path: string): Promise<Blob> {
   const token = getToken()
-  const response = await fetch(API_URL + (path.startsWith('/') ? path : '/' + path), {
-    headers: {
-      Accept: 'application/octet-stream',
-      ...(token ? { Authorization: 'Bearer ' + token } : {}),
-    },
-  })
+  let response: Response
+  try {
+    response = await fetch(API_URL + (path.startsWith('/') ? path : '/' + path), {
+      headers: {
+        Accept: 'application/octet-stream',
+        ...(token ? { Authorization: 'Bearer ' + token } : {}),
+      },
+    })
+  } catch (error) {
+    if (error instanceof Error && error.name === 'AbortError') throw error
+    throw new ApiNetworkError()
+  }
   if (!response.ok) {
     const payload = await response.json().catch(() => ({}))
     const error = new Error(payload?.message || 'The file could not be downloaded.') as ApiError
@@ -118,7 +137,7 @@ export function apiUpload<T>(path: string, body: FormData, onProgress?: (progres
       }
       resolve(payload as T)
     }
-    request.onerror = () => reject(new TypeError('We could not reach the server.'))
+    request.onerror = () => reject(new ApiNetworkError())
     request.onabort = () => reject(new Error('The upload was cancelled.'))
     request.send(body)
   })

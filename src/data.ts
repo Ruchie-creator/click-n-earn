@@ -274,7 +274,7 @@ type BackendTask = {
   title: string;
   short_description?: string;
   description: string;
-  category: string;
+  category: string | null;
   image?: string | null;
   product_price?: number;
   reimbursement_amount?: number;
@@ -342,8 +342,8 @@ const taskImagesByCategory: Record<string, string> = {
 const knownTaskImagePaths = new Set(Object.values(taskImagesByCategory));
 const defaultTaskImage = "/task-images/business-planning-template.jpg";
 
-function taskImageFallback(category: string): string {
-  const normalized = category.trim().toLowerCase();
+function taskImageFallback(category: string | null | undefined): string {
+  const normalized = (category ?? "").trim().toLowerCase();
   const exact = taskImagesByCategory[normalized];
   if (exact) return exact;
   if (normalized.includes("marketing")) return taskImagesByCategory.marketing;
@@ -373,6 +373,7 @@ function taskImageFallback(category: string): string {
 }
 
 function mapTask(task: BackendTask): Task {
+  const category = task.category ?? "";
   const remaining =
     task.slots ??
     Math.max(
@@ -387,11 +388,11 @@ function mapTask(task: BackendTask): Task {
     title: task.title,
     shortDescription: task.short_description || task.description,
     description: task.description,
-    category: task.category,
+    category,
     image:
       task.image && knownTaskImagePaths.has(task.image)
         ? task.image
-        : taskImageFallback(task.category),
+        : taskImageFallback(category),
     productPrice: task.product_price ?? task.reimbursement_amount ?? 0,
     incentive: task.incentive ?? 0,
     slots: remaining,

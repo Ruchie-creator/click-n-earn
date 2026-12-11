@@ -56,7 +56,7 @@ export type ApiTask = {
   title: string;
   short_description: string;
   description: string;
-  category: string;
+  category: string | null;
   image?: string | null;
   product_price: number;
   reimbursement_amount: number;
@@ -166,7 +166,7 @@ export type PublicTask = {
   slug: string;
   title: string;
   short_description: string;
-  category: string;
+  category?: string | null;
   image?: string | null;
   reimbursement_amount: number;
   incentive: number;

@@ -1,7 +1,7 @@
-import { apiDownload, apiFetch, apiUpload, getToken, reportClientError, setToken } from './client'
+import { ApiNetworkError, apiDownload, apiFetch, apiUpload, getToken, reportClientError, setToken } from './client'
 import type { AdminDashboardData, ApiAdminTaskDetail, ApiBeneficiaryCountries, ApiBeneficiarySchema, ApiDemoClearResult, ApiDemoStatus, ApiEnvelope, ApiFaq, ApiPayout, ApiPayoutMethod, ApiPayoutVerification, ApiReservation, ApiTask, ApiTaskCategory, ApiUser, DashboardData, EarningsData, NotificationData, PayoutListData, PublicTask, PublicTaskListData, ReferralListData, TaskListData } from './contracts'
 
-export { apiDownload, apiFetch, apiUpload, getToken, reportClientError, setToken }
+export { ApiNetworkError, apiDownload, apiFetch, apiUpload, getToken, reportClientError, setToken }
 export type { ApiError } from './client'
 export type * from './contracts'
 

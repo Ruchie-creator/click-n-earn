@@ -1,5 +1,6 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { AlertCircle, CheckCircle2, Info, LoaderCircle, X } from 'lucide-react'
+import { ApiNetworkError } from './api'
 
 export type ToastKind = 'success' | 'error' | 'warning' | 'info'
 type ToastItem = { id: number; message: string; kind: ToastKind }
@@ -31,7 +32,8 @@ export function useFeedback(): FeedbackContextValue {
 }
 
 function friendlyError(error: unknown): string {
-  if (error instanceof TypeError) return 'We could not reach the server. Check your connection and try again.'
+  if (error instanceof ApiNetworkError) return error.message
+  if (error instanceof TypeError) return 'We could not complete that request. Please try again.'
   const message = error instanceof Error ? error.message : ''
   if (!message || /sql|stack trace|exception|internal server|secret|token|password|database|\.php\b/i.test(message)) {
     return 'We could not complete that request. Please try again.'
